@@ -6,42 +6,47 @@ import doctorImage from "../../assets/doctor.jpg";
 function Login() {
   const navigate = useNavigate();
 
-  // State for form inputs
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("");
   const [error, setError] = useState("");
 
   const handleLogin = async (e) => {
-    e.preventDefault();
-    setError("");
+  e.preventDefault();
+  setError("");
 
-    if (!role) {
-      setError("Please select a role.");
-      return;
-    }
+  try {
+    // Clear any old login data
+    localStorage.clear();
 
-    try {
-      const res = await axios.post("http://localhost:5000/api/auth/login", {
-        email,
-        password,
-        role,
-      });
+    // Send login request
+    const res = await axios.post("http://localhost:5000/api/auth/login", {
+      email,
+      password,
+    });
 
-      localStorage.setItem("token", res.data.token);
-      localStorage.setItem("role", role);
+    const { token, user } = res.data;
 
-      navigate("/dashboard"); // Redirect after login
-    } catch (err) {
-      setError(err.response?.data?.message || "Login failed. Try again.");
-    }
-  };
+    // Save token, role, and full user object
+    localStorage.setItem("token", token);
+    localStorage.setItem("role", user.role);
+    localStorage.setItem("user", JSON.stringify(user)); // ✅ store full user
+
+    // Redirect based on backend role
+    if (user.role === "doctor") navigate("/doctor");
+    else if (user.role === "patient") navigate("/patient");
+    else if (user.role === "lab") navigate("/lab");
+    else navigate("/");
+  } catch (err) {
+    setError(err.response?.data?.message || "Login failed. Try again.");
+  }
+};
+
 
   const handleSignUpClick = () => {
     navigate("/register");
   };
 
-  // Inline styles
+  // Styles
   const pageStyle = {
     height: "100vh",
     width: "100vw",
@@ -131,45 +136,13 @@ function Login() {
           {error && <p style={{ color: "red" }}>{error}</p>}
 
           <form onSubmit={handleLogin}>
-            <div style={{ marginBottom: "10px" }}>
-              <label>
-                <input
-                  type="radio"
-                  name="role"
-                  value="patient"
-                  checked={role === "patient"}
-                  onChange={(e) => setRole(e.target.value)}
-                />{" "}
-                Patient
-              </label>{" "}
-              <label style={{ marginLeft: "10px" }}>
-                <input
-                  type="radio"
-                  name="role"
-                  value="doctor"
-                  checked={role === "doctor"}
-                  onChange={(e) => setRole(e.target.value)}
-                />{" "}
-                Doctor
-              </label>{" "}
-              <label style={{ marginLeft: "10px" }}>
-                <input
-                  type="radio"
-                  name="role"
-                  value="lab"
-                  checked={role === "lab"}
-                  onChange={(e) => setRole(e.target.value)}
-                />{" "}
-                Lab Technician
-              </label>
-            </div>
-
             <input
               type="email"
               placeholder="Email"
               style={inputStyle}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              required
             />
             <input
               type="password"
@@ -177,6 +150,7 @@ function Login() {
               style={inputStyle}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              required
             />
 
             <div style={buttonContainerStyle}>

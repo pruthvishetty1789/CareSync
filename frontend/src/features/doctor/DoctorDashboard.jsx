@@ -1,41 +1,30 @@
-import React, { useEffect, useState } from "react";
-import { getDoctorReports } from "../../services/reportService";
-import { Link } from "react-router-dom";
-import { toast } from "react-toastify";
+// src/pages/DoctorDashboard.jsx
+import React from 'react';
+import { Routes, Route } from 'react-router-dom';
+import DashboardLayout from '../../components/DashboardLayout';
+import { doctorSidebarItems } from '../../config/sidebarConfig';
 
-export default function DoctorDashboard() {
-  const [reports, setReports] = useState([]);
+import ReceivedReports from "./ReceivedReports";
+import MyPatients from "./MyPatients";
+import Prescriptions from "./Prescriptions";
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const res = await getDoctorReports();
-        setReports(res);
-      } catch (err) {
-        toast.error(
-  err?.response?.data?.message || 
-  err?.message || 
-  "Failed to fetch report"
-);
-      }
-    })();
-  }, []);
+const DoctorDashboard = () => {
+  const doctor = JSON.parse(localStorage.getItem("user")); // Logged-in doctor
+
+  if (!doctor) {
+    return <p>Loading doctor info...</p>;
+  }
 
   return (
-    <div>
-      <h2>Doctor Dashboard</h2>
-      {reports.length === 0 ? (
-        <p>No reports assigned yet.</p>
-      ) : (
-        <ul>
-          {reports.map((report) => (
-            <li key={report._id}>
-              {report.reportName} - {report.patient.name}
-              <Link to={`/doctor/review/${report._id}`}> Review</Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <DashboardLayout sidebarItems={doctorSidebarItems}>
+      <Routes>
+        <Route path="reports" element={<ReceivedReports />} />
+        <Route path="patients" element={<MyPatients />} />
+        <Route path="prescriptions" element={<Prescriptions doctorId={doctor._id} />} />
+        <Route path="*" element={<div>Select an option from the sidebar.</div>} />
+      </Routes>
+    </DashboardLayout>
   );
-}
+};
+
+export default DoctorDashboard;

@@ -7,6 +7,7 @@ function Register() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     fullName: "",
+    age: "",
     email: "",
     password: "",
     confirmPassword: "",
@@ -32,17 +33,22 @@ function Register() {
     try {
       await axios.post("http://localhost:5000/api/auth/register", {
         name: formData.fullName,
+        age: formData.role === "patient" ? formData.age : undefined,
         email: formData.email,
         password: formData.password,
         role: formData.role,
       });
+
+      // Clear any old session data before going to login
+      localStorage.clear();
+
       navigate("/login");
     } catch (err) {
       setError(err.response?.data?.message || "Registration failed");
     }
   };
 
-  // Styles (same as your original)
+  // Styles
   const pageStyle = {
     height: "100vh",
     width: "100vw",
@@ -135,6 +141,19 @@ function Register() {
               onChange={handleChange}
               required
             />
+
+            {formData.role === "patient" && (
+              <input
+                type="number"
+                name="age"
+                placeholder="Age"
+                style={inputStyle}
+                value={formData.age}
+                onChange={handleChange}
+                required
+              />
+            )}
+
             <input
               type="email"
               name="email"
